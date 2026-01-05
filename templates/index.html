@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Patient Zeroverse</title>
+
+<style>
+input[disabled], select[disabled] {
+    background: #eee;
+}
+button { margin-right: 4px; }
+</style>
+</head>
+
+<body>
+
+<h1>Patient Zeroverse</h1>
+
+<form id="add-patient">
+    <input name="name" placeholder="Nome" required>
+    <input name="age" type="number" placeholder="Età" required>
+
+    <select name="doctor_id">
+        {% for d in doctors %}
+        <option value="{{ d.id }}">{{ d.name }}</option>
+        {% endfor %}
+    </select>
+
+    <select name="disease_id">
+        {% for dis in diseases %}
+        <option value="{{ dis.id }}">{{ dis.name }}</option>
+        {% endfor %}
+    </select>
+
+    <button>Add</button>
+</form>
+
+<hr>
+
+<h2>Pazienti</h2>
+<table border="1" cellpadding="6">
+<tr>
+    <th>#</th><th>Nome</th><th>Età</th><th>Dottore</th><th>Malattia</th><th>Azioni</th>
+</tr>
+
+{% for p in patients %}
+<tr data-type="patient" data-id="{{ p.id }}">
+<td>{{ loop.index }}</td>
+
+<td><input name="name" value="{{ p.name }}" disabled></td>
+<td><input name="age" type="number" value="{{ p.age }}" disabled></td>
+
+<td>
+<select name="doctor_id" disabled>
+{% for d in doctors %}
+<option value="{{ d.id }}" {% if d.name==p.doctor %}selected{% endif %}>{{ d.name }}</option>
+{% endfor %}
+</select>
+</td>
+
+<td>
+<select name="disease_id" disabled>
+{% for dis in diseases %}
+<option value="{{ dis.id }}" {% if dis.name==p.disease %}selected{% endif %}>{{ dis.name }}</option>
+{% endfor %}
+</select>
+</td>
+
+<td>
+<button class="edit">Edit</button>
+<button class="save" hidden>Salva</button>
+<button class="cancel" hidden>Annulla</button>
+<button class="delete">Elimina</button>
+</td>
+</tr>
+{% endfor %}
+</table>
+
+<hr>
+
+<h2>Dottori</h2>
+
+<form id="add-doctor">
+<input name="name" placeholder="Nome dottore" required>
+<button>Aggiungi</button>
+</form>
+
+<table border="1" cellpadding="6">
+<tr><th>#</th><th>Nome</th><th>Azioni</th></tr>
+
+{% for d in doctors %}
+<tr data-type="doctor" data-id="{{ d.id }}">
+<td>{{ loop.index }}</td>
+<td><input name="name" value="{{ d.name }}" disabled></td>
+<td>
+<button class="edit">Edit</button>
+<button class="save" hidden>Salva</button>
+<button class="cancel" hidden>Annulla</button>
+<button class="delete">Elimina</button>
+</td>
+</tr>
+{% endfor %}
+</table>
+
+<hr>
+
+<h2>Malattie</h2>
+
+<form id="add-disease">
+<input name="name" placeholder="Nome malattia" required>
+<button>Aggiungi</button>
+</form>
+
+<table border="1" cellpadding="6">
+<tr><th>#</th><th>Nome</th><th>Azioni</th></tr>
+
+{% for dis in diseases %}
+<tr data-type="disease" data-id="{{ dis.id }}">
+<td>{{ loop.index }}</td>
+<td><input name="name" value="{{ dis.name }}" disabled></td>
+<td>
+<button class="edit">Edit</button>
+<button class="save" hidden>Salva</button>
+<button class="cancel" hidden>Annulla</button>
+<button class="delete">Elimina</button>
+</td>
+</tr>
+{% endfor %}
+</table>
+
+<script>
+let editingRow = null;
+
+function setEditing(row, editing) {
+    row.querySelectorAll("input,select").forEach(el => el.disabled = !editing);
+    row.querySelector(".edit").hidden = editing;
+    row.querySelector(".save").hidden = !editing;
+    row.querySelector(".cancel").hidden = !editing;
+}
+
+document.addEventListener("click", async e => {
+    const row = e.target.closest("tr");
+    if (!row) return;
+
+    const type = row.dataset.type;
+    const id = row.dataset.id;
+
+    if (e.target.classList.contains("edit")) {
+        if (editingRow) return;
+        editingRow = row;
+        setEditing(row, true);
+    }
+
+    if (e.target.classList.contains("cancel")) {
+        location.reload();
+    }
+
+    if (e.target.classList.contains("save")) {
+        const data = new FormData();
+        row.querySelectorAll("input,select").forEach(el => data.append(el.name, el.value));
+
+        const url =
+            type === "patient" ? `/update/${id}` :
+            type === "doctor"  ? `/doctors/update/${id}` :
+                                 `/diseases/update/${id}`;
+
+        await fetch(url, { method:"POST", body:data });
+        location.reload();
+    }
+
+    if (e.target.classList.contains("delete")) {
+        const url =
+            type === "patient" ? `/delete/${id}` :
+            type === "doctor"  ? `/doctors/delete/${id}` :
+                                 `/diseases/delete/${id}`;
+
+        const res = await fetch(url, { method:"POST" });
+        if (!res.ok) alert("Elemento in uso, impossibile eliminare");
+        location.reload();
+    }
+});
+
+document.getElementById("add-patient").onsubmit = async e => {
+    e.preventDefault();
+    await fetch("/add", { method:"POST", body:new FormData(e.target) });
+    location.reload();
+};
+
+document.getElementById("add-doctor").onsubmit = async e => {
+    e.preventDefault();
+    await fetch("/doctors/add", { method:"POST", body:new FormData(e.target) });
+    location.reload();
+};
+
+document.getElementById("add-disease").onsubmit = async e => {
+    e.preventDefault();
+    await fetch("/diseases/add", { method:"POST", body:new FormData(e.target) });
+    location.reload();
+};
+</script>
+
+</body>
+</html>
