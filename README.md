@@ -67,3 +67,4 @@ bash = python -m venv venv   Windows = venv\Scripts\activate
 Avvia con: uvicorn main:app 
 Successivamente andare a: http://127.0.0.1:8000
 
+Presentazione: https://1drv.ms/p/c/e933a63896cba868/IQDj4GHsRILcQJfgaciG00BuARJORTwg9f_LilRURA2y_eg?e=yCMLPz
